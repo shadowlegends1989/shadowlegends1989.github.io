@@ -116,6 +116,12 @@ nav.main-nav a:hover,nav.main-nav a.active{
 }
 
 
+/* ---------- 一般電腦寬度：選單項目變多（含【回憶泡影】）時，縮小字距讓中文選單維持同一列 ---------- */
+@media (min-width:1101px) and (max-width:1500px){
+  nav.main-nav{gap:2px;}
+  nav.main-nav a{font-size:.82rem;padding:9px 8px;letter-spacing:.02em;}
+}
+
 /* ---------- 手機／窄視窗：導覽列收進漢堡選單 ---------- */
 /* 漢堡按鈕與「回到頂端」按鈕由 js/i18n.js 自動加入，各頁 HTML 不用改 */
 .nav-toggle{display:none;}
