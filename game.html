@@ -60,6 +60,32 @@
   <!-- 角色選擇：按鈕由 js/game.js 自動產生。要新增角色請看 js/game.js 開頭說明 -->
   <div class="char-picker" id="charPicker"></div>
 
+  <!-- 兩個步驟：① 上色 → ② 組裝（可以隨時切換）-->
+  <div class="steps" id="steps">
+    <button type="button" class="step-btn" data-step="paint" data-i18n="step_paint">① 上色</button>
+    <button type="button" class="step-btn" data-step="assemble" data-i18n="step_assemble">② 組裝</button>
+  </div>
+
+  <!-- ① 上色：選顏色、點封閉區域就填滿。畫面由 js/game.js 產生 -->
+  <div class="paint" id="paintView">
+    <div class="paint-stage" id="paintStage"></div>
+    <div class="paint-side">
+      <p class="paint-hint" data-i18n="paint_hint">先選一個顏色，再點一下封閉的區域，就會整塊填滿。</p>
+      <div class="palette" id="palette"></div>
+      <div class="paint-tools">
+        <button type="button" id="btnEraser" aria-pressed="false" data-i18n="tool_eraser">🧽 橡皮擦</button>
+        <button type="button" id="btnUndo" data-i18n="tool_undo">↶ 復原</button>
+        <button type="button" id="btnRedo" data-i18n="tool_redo">↷ 重做</button>
+        <button type="button" id="btnAuto2" class="auto-color" data-i18n="tool_auto">✨ 一鍵自動著色</button>
+        <button type="button" id="btnClearPart" data-i18n="tool_clear">🗑 清除此零件</button>
+      </div>
+      <div class="part-strip" id="partStrip"></div>
+      <div class="controls"><button type="button" id="btnToAssemble" class="primary" data-i18n="btn_next">完成上色，去組裝 ▶</button></div>
+    </div>
+  </div>
+
+  <!-- ② 組裝 -->
+  <div id="assembleView" hidden>
   <div class="game">
     <div class="stage-col">
       <!-- 舞台：不需要修改。零件圖形都在 js/game.js 裡 -->
@@ -79,15 +105,17 @@
     <div class="panel">
       <p class="status" id="gameStatus" data-i18n="status_start" aria-live="polite">把零件拖到戲偶上，或先點一下零件、再點舞台上閃爍的框！</p>
       <div class="controls">
+        <button type="button" id="btnBack" data-i18n="btn_back">◀ 回到上色</button>
         <button type="button" id="btnAuto" data-i18n="btn_auto">✨ 自動組裝</button>
         <button type="button" id="btnLight" class="primary" disabled>
           <span id="lightOn" data-i18n="btn_light_on">💡 點燈</span><span id="lightOff" data-i18n="btn_light_off" hidden>🌑 關燈</span>
         </button>
-        <button type="button" id="btnSave" data-i18n="btn_save">⬇ 下載圖片</button>
+        <button type="button" id="btnSave" data-i18n="btn_save">⬇ 下載動態圖片</button>
         <button type="button" id="btnReset" data-i18n="btn_reset">↺ 重來</button>
       </div>
     </div>
   </div>
+  </div><!-- /assembleView -->
 
   <div class="game-cta">
     <h2 data-i18n="cta_title">想親手做一隻真的皮影戲偶嗎？</h2>
@@ -114,8 +142,8 @@
 <script>
 window.PAGE_I18N = {
   zh:{ page_sub:'GAME',
-    page_title:"組裝你的皮影戲偶",
-    intro:"選一個角色，把零件拖到對的位置，一層一層疊起來，拼出完整的皮影戲偶，再點燈看看光影的魔法！",
+    page_title:"上色與組裝你的皮影戲偶",
+    intro:"選一個角色，先替每個零件上色，再把零件拖到對的位置、一層一層疊起來，最後點燈看看你的彩色皮影戲偶！",
     tray_title:"零件盤（拖到左邊戲偶身上）",
     p_head:"頭",
     p_body:"身體",
@@ -127,7 +155,7 @@ window.PAGE_I18N = {
     btn_auto:"✨ 自動組裝",
     btn_light_on:"💡 點燈",
     btn_light_off:"🌑 關燈",
-    btn_save:"⬇ 下載圖片",
+    btn_save:"⬇ 下載動態圖片",
     btn_reset:"↺ 重來",
     status_start:"把右邊的零件拖到戲偶對的位置，拼出完整的戲偶！",
     status_partial:"很棒！繼續把剩下的零件放上去～",
@@ -140,15 +168,30 @@ window.PAGE_I18N = {
     cta_btn:"了解預約活動",
     char_human:"人物",
     char_dragon:"龍",
+    char_lamb:"羊哥哥",
+    char_ny:"新年小羊",
+    p_legf2:"另一隻前腳",
     p_legb:"後腳",
     p_legf:"前腳",
     p_seg:"身體",
     p_dfront:"前手",
-    p_drear:"後手"
+    p_drear:"後手",
+    step_paint:"① 上色",
+    step_assemble:"② 組裝",
+    paint_hint:"先選一個顏色，再點一下封閉的區域，就會整塊填滿。沒上色的零件會是白色；想快速上色可按「一鍵自動著色」。",
+    paint_loading:"載入線稿中…",
+    tool_eraser:"🧽 橡皮擦",
+    tool_undo:"↶ 復原",
+    tool_redo:"↷ 重做",
+    tool_clear:"🗑 清除此零件",
+    tool_auto:"✨ 一鍵自動著色",
+    btn_next:"完成上色，去組裝 ▶",
+    btn_back:"◀ 回到上色",
+    status_gif:"動態圖片製作中，請稍候…"
   },
   en:{ page_sub:'GAME',
-    page_title:"Build Your Shadow Puppet",
-    intro:"Choose a character, drag each part to the right place and stack the layers to build a complete shadow puppet &mdash; then light the lamp to see the magic of light and shadow!",
+    page_title:"Colour & Build Your Shadow Puppet",
+    intro:"Choose a character, colour each part, then drag the parts into place and stack the layers &mdash; finally light the lamp to see your coloured shadow puppet!",
     tray_title:"Parts (drag them onto the puppet)",
     p_head:"Head",
     p_body:"Body",
@@ -160,7 +203,7 @@ window.PAGE_I18N = {
     btn_auto:"✨ Auto-assemble",
     btn_light_on:"💡 Light the lamp",
     btn_light_off:"🌑 Lamp off",
-    btn_save:"⬇ Save image",
+    btn_save:"⬇ Download animated image",
     btn_reset:"↺ Start over",
     status_start:"Drag each part from the right onto the right place on the puppet!",
     status_partial:"Great! Keep placing the remaining parts.",
@@ -173,15 +216,30 @@ window.PAGE_I18N = {
     cta_btn:"See booking details",
     char_human:"Figure",
     char_dragon:"Dragon",
+    char_lamb:"Brother Lamb",
+    char_ny:"New Year Lamb",
+    p_legf2:"Other front leg",
     p_legb:"Back leg",
     p_legf:"Front leg",
     p_seg:"Body",
     p_dfront:"Front arm",
-    p_drear:"Rear arm"
+    p_drear:"Rear arm",
+    step_paint:"1. Colour",
+    step_assemble:"2. Assemble",
+    paint_hint:"Pick a colour, then tap a closed area to fill it. Parts you leave uncoloured stay white. Tap Auto-color for a quick start.",
+    paint_loading:"Loading line art…",
+    tool_eraser:"🧽 Eraser",
+    tool_undo:"↶ Undo",
+    tool_redo:"↷ Redo",
+    tool_clear:"🗑 Clear this part",
+    tool_auto:"✨ Auto-color all",
+    btn_next:"Done colouring — assemble ▶",
+    btn_back:"◀ Back to colouring",
+    status_gif:"Making your animated image — one moment…"
   },
   ja:{ page_sub:'GAME',
-    page_title:"影絵人形を組み立てよう",
-    intro:"キャラクターを選び、パーツを正しい位置にドラッグして、一枚ずつ重ねて影絵人形を完成させましょう。灯りをつけると、光と影の魔法が見られます！",
+    page_title:"色をぬって影絵人形を作ろう",
+    intro:"キャラクターを選び、まず各パーツに色をぬってから、正しい位置へドラッグして重ねましょう。最後に灯りをつけて、あなただけのカラフルな影絵人形を見てみましょう！",
     tray_title:"パーツ（人形の上にドラッグ）",
     p_head:"頭",
     p_body:"胴体",
@@ -193,7 +251,7 @@ window.PAGE_I18N = {
     btn_auto:"✨ 自動で組み立て",
     btn_light_on:"💡 灯りをつける",
     btn_light_off:"🌑 灯りを消す",
-    btn_save:"⬇ 画像を保存",
+    btn_save:"⬇ 動く画像を保存",
     btn_reset:"↺ やり直す",
     status_start:"右のパーツを、人形の正しい位置にドラッグしましょう！",
     status_partial:"いい調子！残りのパーツも置いていきましょう。",
@@ -206,15 +264,30 @@ window.PAGE_I18N = {
     cta_btn:"予約の詳細を見る",
     char_human:"人物",
     char_dragon:"龍",
+    char_lamb:"羊のお兄さん",
+    char_ny:"新年の子羊",
+    p_legf2:"もう一本の前足",
     p_legb:"奥の足",
     p_legf:"手前の足",
     p_seg:"胴体",
     p_dfront:"前の腕",
-    p_drear:"後ろの腕"
+    p_drear:"後ろの腕",
+    step_paint:"① 色をぬる",
+    step_assemble:"② 組み立てる",
+    paint_hint:"色を選んで、閉じた部分をタップすると全体がぬられます。ぬらないパーツは白のままです。「自動で色をぬる」で一気にぬれます。",
+    paint_loading:"線画を読み込み中…",
+    tool_eraser:"🧽 消しゴム",
+    tool_undo:"↶ 元に戻す",
+    tool_redo:"↷ やり直す",
+    tool_clear:"🗑 このパーツをリセット",
+    tool_auto:"✨ 自動で色をぬる",
+    btn_next:"ぬり終わったら組み立てへ ▶",
+    btn_back:"◀ 色ぬりにもどる",
+    status_gif:"動く画像を作成中です。しばらくお待ちください…"
   },
   ko:{ page_sub:'GAME',
-    page_title:"그림자 인형 만들기",
-    intro:"캐릭터를 고르고, 부품을 알맞은 위치로 끌어다 한 겹씩 쌓아 그림자 인형을 완성한 뒤, 불을 켜서 빛과 그림자의 마법을 확인해 보세요!",
+    page_title:"색칠하고 조립하는 그림자 인형",
+    intro:"캐릭터를 고르고 부품마다 색을 칠한 다음, 알맞은 위치로 끌어다 한 겹씩 쌓아 보세요. 마지막에 불을 켜면 나만의 알록달록한 그림자 인형이 완성됩니다!",
     tray_title:"부품 (인형 위로 끌어다 놓으세요)",
     p_head:"머리",
     p_body:"몸통",
@@ -226,7 +299,7 @@ window.PAGE_I18N = {
     btn_auto:"✨ 자동 조립",
     btn_light_on:"💡 불 켜기",
     btn_light_off:"🌑 불 끄기",
-    btn_save:"⬇ 이미지 저장",
+    btn_save:"⬇ 움직이는 이미지 저장",
     btn_reset:"↺ 다시 하기",
     status_start:"오른쪽 부품을 인형의 알맞은 위치로 끌어다 놓으세요!",
     status_partial:"좋아요! 남은 부품도 올려 보세요.",
@@ -239,15 +312,30 @@ window.PAGE_I18N = {
     cta_btn:"예약 안내 보기",
     char_human:"인물",
     char_dragon:"용",
+    char_lamb:"양 형",
+    char_ny:"새해 아기 양",
+    p_legf2:"다른 앞다리",
     p_legb:"뒷다리",
     p_legf:"앞다리",
     p_seg:"몸통",
     p_dfront:"앞팔",
-    p_drear:"뒷팔"
+    p_drear:"뒷팔",
+    step_paint:"① 색칠하기",
+    step_assemble:"② 조립하기",
+    paint_hint:"색을 고른 뒤 닫힌 영역을 누르면 한 번에 채워집니다. 색칠하지 않은 부품은 흰색으로 남습니다. 자동 채색 버튼을 누르면 한 번에 칠해집니다.",
+    paint_loading:"밑그림 불러오는 중…",
+    tool_eraser:"🧽 지우개",
+    tool_undo:"↶ 되돌리기",
+    tool_redo:"↷ 다시 실행",
+    tool_clear:"🗑 이 부품 초기화",
+    tool_auto:"✨ 자동 채색",
+    btn_next:"색칠 완료, 조립하러 가기 ▶",
+    btn_back:"◀ 색칠로 돌아가기",
+    status_gif:"움직이는 이미지를 만드는 중입니다. 잠시만 기다려 주세요…"
   },
   fr:{ page_sub:'GAME',
-    page_title:"Assemblez votre marionnette d&rsquo;ombres",
-    intro:"Choisissez un personnage, glissez chaque pi&egrave;ce au bon endroit et empilez les couches pour cr&eacute;er une marionnette compl&egrave;te, puis allumez la lampe pour voir la magie de la lumi&egrave;re et de l&rsquo;ombre&nbsp;!",
+    page_title:"Coloriez et assemblez votre marionnette d&rsquo;ombres",
+    intro:"Choisissez un personnage, coloriez chaque pi&egrave;ce, puis glissez-les au bon endroit en empilant les couches&nbsp;; allumez enfin la lampe pour voir votre marionnette color&eacute;e&nbsp;!",
     tray_title:"Pi&egrave;ces (glissez-les sur la marionnette)",
     p_head:"T&ecirc;te",
     p_body:"Corps",
@@ -259,7 +347,7 @@ window.PAGE_I18N = {
     btn_auto:"✨ Assemblage auto",
     btn_light_on:"💡 Allumer la lampe",
     btn_light_off:"🌑 &Eacute;teindre",
-    btn_save:"⬇ Enregistrer l&rsquo;image",
+    btn_save:"⬇ T&eacute;l&eacute;charger l'image anim&eacute;e",
     btn_reset:"↺ Recommencer",
     status_start:"Glissez chaque pi&egrave;ce de droite au bon endroit sur la marionnette&nbsp;!",
     status_partial:"Bravo&nbsp;! Placez les pi&egrave;ces restantes.",
@@ -272,15 +360,33 @@ window.PAGE_I18N = {
     cta_btn:"Voir les r&eacute;servations",
     char_human:"Personnage",
     char_dragon:"Dragon",
+    char_lamb:"Fr&egrave;re Mouton",
+    char_ny:"Agneau du Nouvel An",
+    p_legf2:"Autre patte avant",
     p_legb:"Jambe arri&egrave;re",
     p_legf:"Jambe avant",
     p_seg:"Corps",
     p_dfront:"Bras avant",
-    p_drear:"Bras arri&egrave;re"
+    p_drear:"Bras arri&egrave;re",
+    step_paint:"1. Colorier",
+    step_assemble:"2. Assembler",
+    paint_hint:"Choisissez une couleur, puis touchez une zone ferm&eacute;e pour la remplir. Les pi&egrave;ces non colori&eacute;es restent blanches. Touchez &laquo;&nbsp;Colorier automatiquement&nbsp;&raquo; pour aller vite.",
+    paint_loading:"Chargement du dessin…",
+    tool_eraser:"🧽 Gomme",
+    tool_undo:"↶ Annuler",
+    tool_redo:"↷ R&eacute;tablir",
+    tool_clear:"🗑 Effacer cette pi&egrave;ce",
+    tool_auto:"✨ Colorier automatiquement",
+    btn_next:"Coloriage termin&eacute; — assembler ▶",
+    btn_back:"◀ Retour au coloriage",
+    status_gif:"Cr&eacute;ation de l'image anim&eacute;e… un instant"
   }
 };
 </script>
 <script src="js/i18n.js"></script>
+<script src="js/gifenc.js"></script>
+<script src="js/lamb-data.js"></script>
+<script src="js/ny-data.js"></script>
 <script src="js/game.js"></script>
 
 </body>

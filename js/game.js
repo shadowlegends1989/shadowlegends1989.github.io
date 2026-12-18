@@ -38,9 +38,30 @@
      角色一：人物（側面，原圖面向右，程式自動翻成面向左）
      疊放順序（由下到上）：頭 → 裝飾手 → 後腳 → 身體 → 前腳 → 上手臂 → 前手臂 → 手掌
      --------------------------------------------------------- */
+  /* 棍子造型：一端是「三角形鉤子＋小圓環」勾住戲偶，另一端是越來越粗的木棍 */
+  var STICK = '#a9794a';
+  function stickRod(x1,y1,x2,y2,w1,w2){      /* 漸粗的棍身：起點寬 w1、終點寬 w2 */
+    var dx=x2-x1, dy=y2-y1, l=Math.hypot(dx,dy), nx=-dy/l, ny=dx/l;
+    var P=[[x1+nx*w1/2,y1+ny*w1/2],[x2+nx*w2/2,y2+ny*w2/2],[x2-nx*w2/2,y2-ny*w2/2],[x1-nx*w1/2,y1-ny*w1/2]].map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');
+    return '<polygon points="'+P+'" fill="'+STICK+'" stroke="'+OL+'" stroke-width="3" stroke-linejoin="round"/>';
+  }
+  function stickHook(tx,ty,bx,by,half){      /* 三角形鉤子：尖端 (tx,ty) 勾住戲偶，底邊在 (bx,by) 與棍子相接；再加一個小圓環 */
+    var dx=bx-tx, dy=by-ty, l=Math.hypot(dx,dy), nx=-dy/l*half, ny=dx/l*half;
+    return '<polygon points="'+tx+','+ty+' '+(bx+nx).toFixed(1)+','+(by+ny).toFixed(1)+' '+(bx-nx).toFixed(1)+','+(by-ny).toFixed(1)+'" fill="'+STICK+'" stroke="'+OL+'" stroke-width="3" stroke-linejoin="round"/>'
+      + '<circle cx="'+tx+'" cy="'+ty+'" r="6" fill="none" stroke="'+OL+'" stroke-width="5"/><circle cx="'+tx+'" cy="'+ty+'" r="6" fill="none" stroke="'+STICK+'" stroke-width="2"/>';
+  }
+  var STICKS = {
+    headRod: stickRod(114,35,-40,46,6,12),
+    headHook: stickHook(130,34,114,35,7),
+    handStick: stickRod(272,198,345,182,6,12) + stickHook(257,198,272,198,7)
+  };
   var HUMAN = {
     id:'human', nameKey:'char_human', viewBox:[300,460], mirror:true,
-    base:'<line x1="141" y1="124" x2="141" y2="458" stroke="#7a5a38" stroke-width="5" stroke-linecap="round"/>',
+    /* 棍子（劇團專利：鉤子＋棍子）。座標用「原圖面向右」的位置寫，程式會自動左右翻面（實際畫面：頭部棍子往右、手掌棍子往左，伸出到舞台邊緣）。
+       頭部棍子的棍身寫在這個 base（固定不動），它的鉤子在 tree 裡 head 的 extra；
+       手掌的鉤子與棍子都寫在 tree 裡 hand 的 extra（會跟著手掌擺動）。
+       要改位置、角度、粗細：改 STICKS 裡的數字；要拿掉就把對應的字串刪掉。 */
+    base:'',   /* 棍子已拿掉；想加回來：base 改成 STICKS.headRod，並把 head 與 hand 的 extra 加回去 */
     parts:[
       { id:'head', key:'p_head', slot:{x:100,y:18,w:100,h:135},
         ghost:'<ellipse cx="152" cy="84" rx="42" ry="48"/>',
@@ -229,7 +250,123 @@
     ]
   };
 
-  var CHARS = [HUMAN, DRAGON];
+
+  /* ---------------------------------------------------------
+     角色三：羊哥哥（側面，原圖就是面向左）。零件是劇團提供的封閉線稿 PNG（images/game/lamb/，縮小後嵌在 js/lamb-data.js）。
+     【位置怎麼算的】每個零件上的「黑點」就是關節點。相鄰兩個零件的黑點疊在一起就是接合處：
+        頭脖子的點 ＝ 身體最上面的點；上手臂、裝飾手的上端點 ＝ 身體中間的點（肩膀）；
+        上手臂（長條）胖的那端的點 ＝ 身體中間點（肩膀），另一端的點 ＝ 前手臂（細長橢圓）上端點（手肘）；前手臂下端點 ＝ 手掌的點（手腕）；
+        前腳、後腳的上端點 ＝ 身體最下面的點（兩隻腳一樣，後腳往後挪一點，才看得出有兩隻）。
+     畫面座標 ＝（原圖像素＋位移）× 0.1648，再置中到 300×460 的畫布。手臂三個零件（上手臂、前手臂、手掌）的圖已預先旋轉成「手臂自然下垂、手掌朝前」的姿勢（旋轉後黑點照樣對齊）。要微調位置就改 slot（x、y）、ghost、svg 裡的 x、y 與 tree 的 pivot。
+     auto = 「一鍵自動著色」用的顏色：大塊區域用 base，很小的區塊（眼睛、釦子）留白。
+     疊放順序（由下到上）：頭 → 裝飾手 → 後腳 → 身體 → 前腳 → 上手臂 → 前手臂 → 手掌（兩隻腳把身體夾在中間）
+     --------------------------------------------------------- */
+  var AUTO_HEAD = {base:'#f5e6c8'}, AUTO_BODY = {base:'#4aa564'}, AUTO_UPPER_ARM = {base:'#f2c230'}, AUTO_FOREARM = {base:'#f2c230'},
+      AUTO_HAND = {base:'#f5e6c8'}, AUTO_DECO_ARM = {base:'#f08a24'}, AUTO_LEGF = {base:'#3b82c4'}, AUTO_LEGB = {base:'#2f4a9c'};
+  var LAMB = {
+    id:'lamb', nameKey:'char_lamb', viewBox:[300,460], mirror:false, base:'',
+    parts:[
+      { id:'head', key:'p_head', slot:{x:82.4,y:6.0,w:154.7,h:162.5},
+        ghost:'<rect x="82.4" y="6.0" width="154.7" height="162.5" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['head']+'" x="82.4" y="6.0" width="154.7" height="162.5"/>',
+        auto:AUTO_HEAD },
+
+      { id:'deco-arm', key:'p_deco', slot:{x:62.8,y:168.9,w:116.8,h:96.2},
+        ghost:'<rect x="62.8" y="168.9" width="116.8" height="96.2" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['deco-arm']+'" x="62.8" y="168.9" width="116.8" height="96.2"/>',
+        auto:AUTO_DECO_ARM },
+
+      { id:'legb', key:'p_legb', slot:{x:132.4,y:268.9,w:79.6,h:185.1},
+        ghost:'<rect x="132.4" y="268.9" width="79.6" height="185.1" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['leg']+'" x="132.4" y="268.9" width="79.6" height="185.1"/>',
+        auto:AUTO_LEGB },
+
+      { id:'body', key:'p_body', slot:{x:95.5,y:137.7,w:140.4,h:184.6},
+        ghost:'<rect x="95.5" y="137.7" width="140.4" height="184.6" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['body']+'" x="95.5" y="137.7" width="140.4" height="184.6"/>',
+        auto:AUTO_BODY },
+
+      { id:'legf', key:'p_legf', slot:{x:114.2,y:268.9,w:79.6,h:185.1},
+        ghost:'<rect x="114.2" y="268.9" width="79.6" height="185.1" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['leg']+'" x="114.2" y="268.9" width="79.6" height="185.1"/>',
+        auto:AUTO_LEGF },
+
+      { id:'upper-arm', key:'p_upper', slot:{x:103.1,y:167.9,w:101.7,h:106.8},
+        ghost:'<rect x="103.1" y="167.9" width="101.7" height="106.8" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['upper-arm']+'" x="103.1" y="167.9" width="101.7" height="106.8"/>',
+        auto:AUTO_UPPER_ARM },
+
+      { id:'forearm', key:'p_fore', slot:{x:111.5,y:243.6,w:51.7,h:83.9},
+        ghost:'<rect x="111.5" y="243.6" width="51.7" height="83.9" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['forearm']+'" x="111.5" y="243.6" width="51.7" height="83.9"/>',
+        auto:AUTO_FOREARM },
+
+      { id:'hand', key:'p_hand', slot:{x:90.3,y:299.1,w:63.3,h:62.5},
+        ghost:'<rect x="90.3" y="299.1" width="63.3" height="62.5" rx="10"/>',
+        svg:'<image href="'+LAMB_IMG['hand']+'" x="90.3" y="299.1" width="63.3" height="62.5"/>',
+        auto:AUTO_HAND }
+    ],
+    tree:[
+      {id:'head', pivot:[161.4, 154.0], amp:3, delay:0}, {id:'deco-arm', pivot:[160.2, 189.3], amp:7, delay:.1},
+      {id:'legb', pivot:[172.7, 290.0], amp:5, delay:.2},                       /* 後腳：在身體下面（被身體蓋住） */
+      {id:'body'},
+      {id:'legf', pivot:[154.6, 290.0], amp:5, delay:0},                       /* 前腳：在身體上面（蓋住身體），這樣身體被兩隻腳夾在中間 */
+      {id:'upper-arm', pivot:[160.2, 189.3], amp:6, delay:0, children:[
+        {id:'forearm', pivot:[142.6, 257.5], amp:9, delay:.15, children:[
+          {id:'hand', pivot:[130.6, 316.5], amp:14, delay:.3}
+        ]}
+      ]}
+    ]
+  };
+
+  /* ---------------------------------------------------------
+     角色：新年小羊（側面，原圖就是面向左）。零件是劇團提供的線稿（images/game/newyear/，縮小後嵌在 js/ny-data.js）。
+     原圖只有「剪紙裁切線」沒有完整的黑色外框，所以程式把裁切線轉成黑色外框，讓每個零件變成封閉的可填色圖形。
+     【位置怎麼算的】零件上的黑點是關節點，相鄰零件的黑點疊在一起就是接合處：
+        頭的脖子點 ＝ 身體左上的點；前腳（兩隻）上端點 ＝ 身體下方偏左的點；後腳（那張橫放的零件，已轉 90 度蹄朝下）的點 ＝ 身體下方偏右的點。
+        身體最上方、頭最上方的黑點是裝棍子用的，已移除。第二隻前腳與後腳各挪一點點，才看得出是不同的腳。
+     畫面座標 ＝（原圖像素 − 範圍左上角）× 0.1575，再置中到 340×300 的畫布。
+     疊放順序（由下到上）：頭 → 後腳 → 另一隻前腳 → 前腳 → 身體（身體蓋住所有腳與頭的下半部）
+     --------------------------------------------------------- */
+  var AUTO_NY_HEAD = {base:'#f4e8cf'}, AUTO_NY_BODY = {base:'#f6efe0'}, AUTO_NY_HIND = {base:'#8a5a36'}, AUTO_NY_LEGA = {base:'#a56d3f'}, AUTO_NY_LEGB = {base:'#8a5a36'};
+  var NEWYEAR = {
+    id:'newyear', nameKey:'char_ny', viewBox:[340,300], mirror:false, base:'',
+    parts:[
+      { id:'head', key:'p_head', slot:{x:25.3,y:12.0,w:159.7,h:145.7},
+        ghost:'<rect x="25.3" y="12.0" width="159.7" height="145.7" rx="10"/>',
+        svg:'<image href="'+NY_IMG['head']+'" x="25.3" y="12.0" width="159.7" height="145.7"/>',
+        auto:AUTO_NY_HEAD },
+
+      { id:'legb', key:'p_legf2', slot:{x:108.0,y:187.8,w:50.2,h:100.2},
+        ghost:'<rect x="108.0" y="187.8" width="50.2" height="100.2" rx="10"/>',
+        svg:'<image href="'+NY_IMG['legb']+'" x="108.0" y="187.8" width="50.2" height="100.2"/>',
+        auto:AUTO_NY_LEGB },
+
+      { id:'body', key:'p_body', slot:{x:69.0,y:94.8,w:245.7,h:192.0},
+        ghost:'<rect x="69.0" y="94.8" width="245.7" height="192.0" rx="10"/>',
+        svg:'<image href="'+NY_IMG['body']+'" x="69.0" y="94.8" width="245.7" height="192.0"/>',
+        auto:AUTO_NY_BODY },
+
+      { id:'lega', key:'p_legf', slot:{x:114.1,y:185.5,w:48.2,h:97.3},
+        ghost:'<rect x="114.1" y="185.5" width="48.2" height="97.3" rx="10"/>',
+        svg:'<image href="'+NY_IMG['lega']+'" x="114.1" y="185.5" width="48.2" height="97.3"/>',
+        auto:AUTO_NY_LEGA },
+
+      { id:'hind', key:'p_legb', slot:{x:214.1,y:170.1,w:77.8,h:107.2},
+        ghost:'<rect x="214.1" y="170.1" width="77.8" height="107.2" rx="10"/>',
+        svg:'<image href="'+NY_IMG['hind']+'" x="214.1" y="170.1" width="77.8" height="107.2"/>',
+        auto:AUTO_NY_HIND }
+    ],
+    tree:[
+      {id:'head', pivot:[121.3, 130.1], amp:3, delay:0},
+      {id:'legb', pivot:[129.3, 198.8], amp:5, delay:.1},
+      {id:'body'},
+      {id:'lega', pivot:[141.7, 198.8], amp:5, delay:0},
+      {id:'hind', pivot:[252.0, 194.1], amp:5, delay:.2}
+    ]
+  };
+
+  var CHARS = [NEWYEAR, LAMB, HUMAN, DRAGON];
 
   /* ---------- 角色載入：需要時自動左右翻轉 ---------- */
   function prep(ch){
@@ -246,13 +383,301 @@
     });
     if(ch.mirror && !ch._baseM){ ch.base = '<g transform="'+flip+'">'+ch.base+'</g>'; ch._baseM = true; }
     (function walk(list){ list.forEach(function(n){
-      if(n.pivot && ch.mirror && !n._m){ n.pivot = [W-n.pivot[0], n.pivot[1]]; n._m = true; }
+      if(ch.mirror && !n._m){ if(n.pivot) n.pivot = [W-n.pivot[0], n.pivot[1]]; n._m = true;
+        if(n.extra) n.extra = '<g transform="'+flip+'">'+n.extra+'</g>'; }
       if(n.children) walk(n.children);
     }); })(ch.tree);
   }
   CHARS.forEach(prep);
+  CHARS.forEach(function(ch){ ch.parts.forEach(function(p){ p.svg0 = p.svg; }); });   /* svg0 = 原本的預設樣子；上色後 svg 會換成上色結果 */
 
   var cur = CHARS[0], placed = {}, lit = false, selected = null;   /* selected = 目前「點選」的零件（點選後再點舞台也能放） */
+
+
+  /* =====================================================================
+     上色引擎（油漆桶）
+     ---------------------------------------------------------------------
+     做法：把零件的線稿畫成圖片 → 找出每一塊「被線圍起來的封閉區域」並編號 →
+           使用者點哪裡，就把那一整塊填滿顏色。顏色畫在下層、黑線稿壓在上層，
+           所以顏色不會跑出線外。
+     之後換成真實線稿：把 rasterize() 裡「由 svg 產生線稿」的部分，
+     改成載入你的 PNG（黑線、背景透明或純白）即可，其他程式不用動。
+     ===================================================================== */
+  var PALETTE = ['#d9482b','#f08a24','#f2c230','#4aa564','#1f8a8a','#3b82c4','#2f4a9c','#8a4fa8','#f08fb0','#f2d4b0','#8a5a36','#2b1a12'];
+  var step = 'paint';
+  var paint = { color:PALETTE[0], eraser:false, byChar:{}, partId:null, token:0 };
+
+  function langRefresh(){ if(window.setSiteLang) window.setSiteLang(localStorage.getItem('site-lang') || 'zh'); }
+
+  /* 把彩色圖形轉成線稿：深色輪廓保留成黑線，其他顏色全部變白（變成可填色的區域） */
+  function toLine(svg){
+    return svg.replace(/(fill|stroke)="(#[0-9a-fA-F]{3,8})"/g, function(m, attr, c){
+      return attr + '="' + (c.toLowerCase() === OL ? '#000' : '#fff') + '"';
+    });
+  }
+  function rasterize(p, cb, colored){
+    var s = p.slot, w = s.w+8, h = s.h+8, K = Math.max(2.5, Math.min(5, 760/Math.max(w,h)));
+    var W = Math.round(w*K), H = Math.round(h*K);
+    var src = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(s.x-4)+' '+(s.y-4)+' '+w+' '+h+'" width="'+W+'" height="'+H+'">'+(colored ? p.svg0 : toLine(p.svg0))+'</svg>';
+    var img = new Image();
+    img.onload = function(){
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H);
+      cb(c, x.getImageData(0, 0, W, H));
+    };
+    img.onerror = function(){ cb(null); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+  }
+  function hexRgb(h){ return [parseInt(h.substr(1,2),16), parseInt(h.substr(3,2),16), parseInt(h.substr(5,2),16)]; }
+
+  function makePainter(p, done){
+    rasterize(p, function(c0, id){
+      if(!c0){ done(null); return; }
+      var W = c0.width, H = c0.height, n = W*H, d = id.data, i, x, y;
+      var lab = new Int32Array(n), kind = new Uint8Array(n);       /* kind: 0=可填色 1=線 2=圖外透明 */
+      var lineData = new ImageData(W, H), ld = lineData.data;
+      for(i=0;i<n;i++){
+        var a = d[i*4+3];
+        if(a < 24){ kind[i] = 2; continue; }
+        var lum = 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2];
+        if(lum < 150) kind[i] = 1;
+        ld[i*4+3] = Math.round(a * (255-lum) / 255);                 /* 線稿層：黑色，越暗越不透明；白色區域完全透明 */
+      }
+      /* 找封閉區域（4 方向連通） */
+      var stack = new Int32Array(n), nreg = 0, counts = [0], sp, cnt, q;
+      for(i=0;i<n;i++){
+        if(kind[i] !== 0 || lab[i] !== 0) continue;
+        nreg++; sp = 0; cnt = 0; stack[sp++] = i; lab[i] = nreg;
+        while(sp){
+          q = stack[--sp]; cnt++; x = q % W;
+          if(x > 0   && kind[q-1] === 0 && !lab[q-1]){ lab[q-1] = nreg; stack[sp++] = q-1; }
+          if(x < W-1 && kind[q+1] === 0 && !lab[q+1]){ lab[q+1] = nreg; stack[sp++] = q+1; }
+          if(q >= W  && kind[q-W] === 0 && !lab[q-W]){ lab[q-W] = nreg; stack[sp++] = q-W; }
+          if(q < n-W && kind[q+W] === 0 && !lab[q+W]){ lab[q+W] = nreg; stack[sp++] = q+W; }
+        }
+        counts[nreg] = cnt;
+      }
+      for(i=0;i<n;i++){ if(lab[i] > 0 && counts[lab[i]] < 20){ lab[i] = 0; kind[i] = 1; } }   /* 太小的碎點當成線 */
+      /* 讓顏色往線底下多延伸 3 像素，線邊緣就不會露出白邊 */
+      var lab2 = new Int32Array(lab), v;
+      for(var it=0; it<3; it++){
+        for(i=0;i<n;i++){
+          if(lab[i] > 0 || kind[i] === 2) continue;
+          x = i % W; v = 0;
+          if(x > 0 && lab[i-1] > 0) v = lab[i-1];
+          else if(x < W-1 && lab[i+1] > 0) v = lab[i+1];
+          else if(i >= W && lab[i-W] > 0) v = lab[i-W];
+          else if(i < n-W && lab[i+W] > 0) v = lab[i+W];
+          lab2[i] = v;
+        }
+        lab.set(lab2);
+      }
+      /* 每個區域的像素清單 */
+      var start = new Int32Array(nreg+2);
+      for(i=0;i<n;i++){ if(lab[i] > 0) start[lab[i]+1]++; }
+      for(i=1;i<=nreg+1;i++){ start[i] += start[i-1]; }
+      var fillPos = start.slice(), idx = new Int32Array(start[nreg+1]);
+      for(i=0;i<n;i++){ if(lab[i] > 0) idx[fillPos[lab[i]]++] = i; }
+
+      var colorCv = document.createElement('canvas'); colorCv.width = W; colorCv.height = H;
+      var lineCv = document.createElement('canvas'); lineCv.width = W; lineCv.height = H;
+      lineCv.getContext('2d').putImageData(lineData, 0, 0);
+      var cdata = new ImageData(W, H), cd = cdata.data;
+      for(i=0;i<idx.length;i++){ q = idx[i]*4; cd[q] = cd[q+1] = cd[q+2] = cd[q+3] = 255; }
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'paint-canvas';
+      var pt = { part:p, W:W, H:H, lab:lab, start:start, idx:idx, nreg:nreg, colors:[], hist:[], redo:[],
+                 cv:cv, cctx:cv.getContext('2d'), colorCv:colorCv, lineCv:lineCv, cdata:cdata, thumb:null };
+      colorCv.getContext('2d').putImageData(cdata, 0, 0);
+      compose(pt);
+      cv.addEventListener('click', function(e){ onPaintClick(pt, e); });
+      done(pt);
+    });
+  }
+  function compose(pt){
+    pt.cctx.clearRect(0, 0, pt.W, pt.H);
+    pt.cctx.drawImage(pt.colorCv, 0, 0);
+    pt.cctx.drawImage(pt.lineCv, 0, 0);
+  }
+  function paintRegion(pt, r, col){
+    var rgb = col ? hexRgb(col) : [255,255,255], cd = pt.cdata.data, k, q;
+    for(k=pt.start[r]; k<pt.start[r+1]; k++){ q = pt.idx[k]*4; cd[q] = rgb[0]; cd[q+1] = rgb[1]; cd[q+2] = rgb[2]; }
+    pt.colors[r] = col || null;
+  }
+  function flush(pt){ pt.colorCv.getContext('2d').putImageData(pt.cdata, 0, 0); compose(pt); drawThumb(pt); updateTools(); }
+  function regionAt(pt, x, y){
+    if(x < 0 || y < 0 || x >= pt.W || y >= pt.H) return 0;
+    var r = pt.lab[y*pt.W + x]; if(r > 0) return r;
+    for(var rad=1; rad<=8; rad++){                                   /* 點到線上時，找附近最近的區域 */
+      for(var dy=-rad; dy<=rad; dy++){ for(var dx=-rad; dx<=rad; dx++){
+        if(Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+        var xx = x+dx, yy = y+dy; if(xx < 0 || yy < 0 || xx >= pt.W || yy >= pt.H) continue;
+        r = pt.lab[yy*pt.W + xx]; if(r > 0) return r;
+      } }
+    }
+    return 0;
+  }
+  function onPaintClick(pt, e){
+    var rc = pt.cv.getBoundingClientRect();
+    var x = Math.floor((e.clientX - rc.left) * pt.W / rc.width), y = Math.floor((e.clientY - rc.top) * pt.H / rc.height);
+    var r = regionAt(pt, x, y); if(!r) return;
+    var next = paint.eraser ? null : paint.color, prev = pt.colors[r] || null;
+    if(prev === next) return;
+    var cdp = pt.cdata.data, cnt = pt.start[r+1]-pt.start[r], pix = new Uint8ClampedArray(cnt*4), z, qq;
+    for(z=0; z<cnt; z++){ qq = pt.idx[pt.start[r]+z]*4; pix[z*4] = cdp[qq]; pix[z*4+1] = cdp[qq+1]; pix[z*4+2] = cdp[qq+2]; pix[z*4+3] = cdp[qq+3]; }   /* 備份這一塊原本的像素，復原才會還原得準 */
+    pt.hist.push({t:'f', r:r, prev:prev, next:next, pix:pix}); pt.redo.length = 0;
+    paintRegion(pt, r, next); flush(pt);
+  }
+  function isPainted(pt){ for(var r=1; r<=pt.nreg; r++){ if(pt.colors[r]) return true; } return false; }
+  function applyEntry(pt, en, undo){
+    if(en.t === 'f'){
+      if(undo){
+        var cdp = pt.cdata.data, cnt = pt.start[en.r+1]-pt.start[en.r], z, qq;
+        for(z=0; z<cnt; z++){ qq = pt.idx[pt.start[en.r]+z]*4; cdp[qq] = en.pix[z*4]; cdp[qq+1] = en.pix[z*4+1]; cdp[qq+2] = en.pix[z*4+2]; cdp[qq+3] = en.pix[z*4+3]; }
+        pt.colors[en.r] = en.prev;
+      } else { paintRegion(pt, en.r, en.next); }
+    }
+    else if(en.t === 'a'){ pt.cdata.data.set(undo ? en.prevD : en.nextD); pt.colors = (undo ? en.prevC : en.nextC).slice(); }
+    else {                                                              /* 清除整個零件 */
+      if(undo){ pt.cdata.data.set(en.prevD); pt.colors = en.prev.slice(); }
+      else { for(var r=1; r<=pt.nreg; r++){ paintRegion(pt, r, null); } }
+    }
+  }
+
+  /* ---------- 一鍵自動著色：用零件原本的預設顏色，替每個封閉區域上色 ---------- */
+  function autoColorPart(pt, cb){
+    if(pt.part.auto){                                                  /* 線稿零件（羊哥哥）：用 auto 指定的顏色填大區塊，小區塊留白 */
+      var cd2 = pt.cdata.data, prevD2 = new Uint8ClampedArray(cd2), prevC2 = pt.colors.slice(), tot = 0, r2, k2, q2, rgb = pt.part.auto.base;
+      var hx = parseInt(rgb.slice(1), 16), R = hx>>16 & 255, G = hx>>8 & 255, B = hx & 255;
+      for(r2=1; r2<=pt.nreg; r2++){ tot = Math.max(tot, pt.start[r2+1]-pt.start[r2]); }
+      for(r2=1; r2<=pt.nreg; r2++){
+        var small = (pt.start[r2+1]-pt.start[r2]) < tot*0.02;           /* 面積小於最大塊的 2%％：眼睛、釦子之類，留白 */
+        for(k2=pt.start[r2]; k2<pt.start[r2+1]; k2++){
+          q2 = pt.idx[k2]*4; cd2[q2] = small ? 255 : R; cd2[q2+1] = small ? 255 : G; cd2[q2+2] = small ? 255 : B; cd2[q2+3] = 255;
+        }
+        pt.colors[r2] = small ? '#ffffff' : rgb;
+      }
+      pt.hist.push({t:'a', prevD:prevD2, prevC:prevC2, nextD:new Uint8ClampedArray(cd2), nextC:pt.colors.slice()}); pt.redo.length = 0;
+      flush(pt); cb(); return;
+    }
+    rasterize(pt.part, function(c, id){
+      if(!c){ cb(); return; }
+      var d = id.data, cd = pt.cdata.data, k, q, r;
+      var prevD = new Uint8ClampedArray(cd), prevC = pt.colors.slice();
+      for(k=0; k<pt.idx.length; k++){                                  /* 每個像素直接用原本的顏色，頭髮這種沒完全封閉的地方也不會錯 */
+        q = pt.idx[k]*4;
+        if(d[q+3] >= 200){ cd[q] = d[q]; cd[q+1] = d[q+1]; cd[q+2] = d[q+2]; } else { cd[q] = cd[q+1] = cd[q+2] = 255; }
+        cd[q+3] = 255;
+      }
+      for(r=1; r<=pt.nreg; r++){ pt.colors[r] = '#auto'; }             /* 標記為「已上色」（復原／清除會用到） */
+      pt.hist.push({t:'a', prevD:prevD, prevC:prevC, nextD:new Uint8ClampedArray(cd), nextC:pt.colors.slice()}); pt.redo.length = 0;
+      flush(pt); cb();
+    }, true);
+  }
+  function autoColorAll(){
+    var m = painters(); if(!m) return;
+    var list = cur.parts.map(function(p){ return m[p.id]; }).filter(Boolean), left = list.length;
+    if(!left) return;
+    $('btnAuto2').disabled = true;
+    list.forEach(function(pt){ autoColorPart(pt, function(){ if(--left === 0){ $('btnAuto2').disabled = false; updateTools(); } }); });
+  }
+  function undo(){ var pt = curPainter(); if(!pt || !pt.hist.length) return; var en = pt.hist.pop(); pt.redo.push(en); applyEntry(pt, en, true); flush(pt); }
+  function redo(){ var pt = curPainter(); if(!pt || !pt.redo.length) return; var en = pt.redo.pop(); pt.hist.push(en); applyEntry(pt, en, false); flush(pt); }
+  function clearPart(){
+    var pt = curPainter(); if(!pt || !isPainted(pt)) return;
+    var prev = pt.colors.slice(), en = {t:'c', prev:prev, prevD:new Uint8ClampedArray(pt.cdata.data)}; pt.hist.push(en); pt.redo.length = 0;
+    applyEntry(pt, en, false); flush(pt);
+  }
+
+  function painters(){ return paint.byChar[cur.id] || null; }
+  function curPainter(){ var m = painters(); return m ? m[paint.partId] : null; }
+
+  function drawThumb(pt){
+    if(!pt.thumb) return;
+    var t = pt.thumb, c = t.getContext('2d'), k = Math.min(t.width/pt.W, t.height/pt.H), w = pt.W*k, h = pt.H*k;
+    c.clearRect(0, 0, t.width, t.height); c.drawImage(pt.cv, (t.width-w)/2, (t.height-h)/2, w, h);
+  }
+  function updateTools(){
+    var pt = curPainter();
+    $('btnUndo').disabled = !pt || !pt.hist.length;
+    $('btnRedo').disabled = !pt || !pt.redo.length;
+    $('btnClearPart').disabled = !pt || !isPainted(pt);
+    $('btnEraser').setAttribute('aria-pressed', paint.eraser ? 'true' : 'false');
+  }
+  function showPart(id){
+    paint.partId = id;
+    var m = painters(), pt = m && m[id], box = $('paintStage');
+    box.innerHTML = '';
+    if(pt) box.appendChild(pt.cv);
+    document.querySelectorAll('.strip-btn').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-id') === id ? 'true' : 'false'); });
+    updateTools();
+  }
+  function buildPalette(){
+    var box = $('palette'); box.innerHTML = '';
+    PALETTE.forEach(function(c){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'swatch'; b.style.background = c; b.setAttribute('data-color', c); b.setAttribute('aria-label', c);
+      b.setAttribute('aria-pressed', c === paint.color && !paint.eraser ? 'true' : 'false');
+      b.addEventListener('click', function(){ pickColor(c); });
+      box.appendChild(b);
+    });
+    var lab = document.createElement('label'); lab.className = 'swatch custom'; lab.title = '自訂顏色';
+    lab.innerHTML = '<span aria-hidden="true">🎨</span><input type="color" id="customColor" value="'+paint.color+'" aria-label="custom color">';
+    box.appendChild(lab);
+    lab.querySelector('input').addEventListener('input', function(e){ pickColor(e.target.value, true); });
+  }
+  function pickColor(c, custom){
+    paint.color = c; paint.eraser = false;
+    document.querySelectorAll('.swatch').forEach(function(s){
+      s.setAttribute('aria-pressed', (!custom && s.getAttribute('data-color') === c) ? 'true' : 'false');
+    });
+    updateTools();
+  }
+  function buildPaintUI(){
+    var m = painters(), strip = $('partStrip'); strip.innerHTML = '';
+    cur.parts.forEach(function(p){
+      var pt = m[p.id], b = document.createElement('button');
+      b.type = 'button'; b.className = 'strip-btn'; b.setAttribute('data-id', p.id);
+      b.innerHTML = '<canvas width="84" height="84"></canvas><span class="cap"><span data-i18n="'+p.key+'"></span>'+(p.sfx||'')+'</span>';
+      if(pt){ pt.thumb = b.querySelector('canvas'); drawThumb(pt); }
+      b.addEventListener('click', function(){ showPart(p.id); });
+      strip.appendChild(b);
+    });
+    showPart(cur.parts[0].id);
+    langRefresh();
+  }
+  function loadPainters(cb){
+    if(paint.byChar[cur.id]){ cb(); return; }
+    var token = ++paint.token, ch = cur, m = {}, left = ch.parts.length;
+    $('paintStage').innerHTML = '<p class="paint-loading" data-i18n="paint_loading">…</p>'; langRefresh();
+    ch.parts.forEach(function(p){
+      makePainter(p, function(pt){
+        m[p.id] = pt; left--;
+        if(left === 0 && token === paint.token){ paint.byChar[ch.id] = m; cb(); }
+      });
+    });
+  }
+  function setStep(s){
+    step = s;
+    $('paintView').hidden = (s !== 'paint'); $('assembleView').hidden = (s !== 'assemble');
+    document.querySelectorAll('.step-btn').forEach(function(b){ b.setAttribute('aria-current', b.getAttribute('data-step') === s ? 'step' : 'false'); });
+  }
+  function enterPaint(){
+    setStep('paint');
+    loadPainters(buildPaintUI);
+  }
+  function enterAssemble(){
+    var m = painters();
+    cur.parts.forEach(function(p){
+      var pt = m && m[p.id];
+      if(pt && isPainted(pt)){
+        var s = p.slot;
+        p.svg = '<image href="'+pt.cv.toDataURL('image/png')+'" x="'+(s.x-4)+'" y="'+(s.y-4)+'" width="'+(s.w+8)+'" height="'+(s.h+8)+'"/>';
+      } else { p.svg = toLine(p.svg0); }   /* 沒上色的零件＝白色（只留黑線） */
+    });
+    placed = {}; selected = null;
+    setStep('assemble');
+    buildStage(); buildTray(); setLight(false); refresh();
+  }
 
   function thumb(p){
     var s = p.slot;
@@ -266,7 +691,7 @@
     return '<g class="slot-layer" id="layer-'+id+'"><g class="ghost">'+cur.byId[id].ghost+'</g><g class="part"></g></g>';
   }
   function nodeHtml(n){
-    var inner = layerHtml(n.id) + (n.children ? n.children.map(nodeHtml).join('') : '');
+    var inner = layerHtml(n.id) + (n.children ? n.children.map(nodeHtml).join('') : '') + (n.extra || '');   /* extra = 不是零件的固定裝飾（例如鉤子） */
     if(!n.pivot) return inner;
     return '<g class="joint" style="transform-origin:'+n.pivot[0]+'px '+n.pivot[1]+'px;--amp:'+n.amp+';--delay:'+(n.delay||0)+'s">'+inner+'</g>';
   }
@@ -362,9 +787,10 @@
     });
   }
   function selectChar(ch){
-    cur = ch; placed = {}; selected = null;
+    cur = ch; placed = {}; selected = null; paint.partId = null;
     document.querySelectorAll('.char-btn').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-char')===ch.id ? 'true':'false'); });
     buildStage(); buildTray(); setLight(false); refresh();
+    enterPaint();                                                       /* 換角色後回到上色步驟 */
   }
 
   /* ---------- 拖曳 ---------- */
@@ -461,6 +887,57 @@
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
   }
 
+
+  /* ---------- 下載動態 GIF（點燈後戲偶擺動的樣子） ----------
+     做法：把舞台複製出來，依「擺動公式」算出每一格的關節角度，一格一格畫成圖，再用 js/gifenc.js 合成 GIF。
+     擺動公式要跟 css/game.css 的 @keyframes swing 一致（週期 2.8 秒、每個關節有各自的角度 amp 與延遲 delay）。 */
+  var GIF_PERIOD = 2.8, GIF_FRAMES = 24, gifBusy = false;
+  function saveGif(){
+    if(gifBusy) return;
+    if(!window.gifenc){ savePng(); return; }                          /* 萬一 GIF 程式沒載入，退回下載靜態圖 */
+    gifBusy = true; $('btnSave').disabled = true; setStatus('status_gif');
+    var vbW = cur.viewBox[0], vbH = cur.viewBox[1], K = Math.min(2, 640/Math.max(vbW, vbH)*2), W = Math.round(vbW*K), H = Math.round(vbH*K);
+    var base = $('stage').cloneNode(true);
+    base.querySelectorAll('.ghost, .slot-hit').forEach(function(n){ n.remove(); });
+    base.setAttribute('xmlns','http://www.w3.org/2000/svg'); base.setAttribute('width', W); base.setAttribute('height', H);
+    var joints = [].slice.call(base.querySelectorAll('.joint')).map(function(el){
+      var st = el.getAttribute('style') || '', o = /transform-origin:\s*([\d.\-]+)px\s+([\d.\-]+)px/.exec(st), a = /--amp:\s*([\d.\-]+)/.exec(st), d = /--delay:\s*([\d.\-]+)s/.exec(st);
+      el.removeAttribute('style');
+      return { el: el, ox: o ? +o[1] : 0, oy: o ? +o[2] : 0, amp: a ? +a[1] : 0, delay: d ? +d[1] : 0 };
+    });
+    var bg = '<defs><radialGradient id="gifbg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#fffdf5"/><stop offset=".55" stop-color="#f6e4b8"/><stop offset="1" stop-color="#e0b77a"/></radialGradient></defs><rect width="'+vbW+'" height="'+vbH+'" fill="url(#gifbg)"/>';
+    var enc = window.gifenc.GIFEncoder(), cv = document.createElement('canvas'), ctx = cv.getContext('2d'), k = 0;
+    cv.width = W; cv.height = H;
+    function fail(){ gifBusy = false; $('btnSave').disabled = false; refresh(); }
+    function next(){
+      if(k >= GIF_FRAMES){
+        enc.finish();
+        var blob = new Blob([enc.bytes()], {type:'image/gif'}), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'my-shadow-puppet-'+cur.id+'.gif';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        gifBusy = false; $('btnSave').disabled = false; refresh(); return;
+      }
+      var t = k / GIF_FRAMES * GIF_PERIOD;
+      joints.forEach(function(j){
+        var ang = -j.amp * Math.cos(2*Math.PI*(t - j.delay)/GIF_PERIOD);
+        j.el.setAttribute('transform', 'rotate('+ang.toFixed(3)+' '+j.ox+' '+j.oy+')');
+      });
+      var holder = base.querySelector('.gif-bg'); if(holder) holder.remove();
+      base.insertAdjacentHTML('afterbegin', '<g class="gif-bg">'+bg+'</g>');
+      var img = new Image();
+      img.onload = function(){
+        ctx.drawImage(img, 0, 0, W, H);
+        var data = ctx.getImageData(0, 0, W, H).data, pal = window.gifenc.quantize(data, 256), idx = window.gifenc.applyPalette(data, pal);
+        enc.writeFrame(idx, W, H, { palette: pal, delay: Math.round(GIF_PERIOD/GIF_FRAMES*1000) });
+        k++; setTimeout(next, 0);
+      };
+      img.onerror = fail;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(base));
+    }
+    next();
+  }
+
   function init(){
     buildPicker();
     buildStage(); buildTray();
@@ -475,9 +952,19 @@
     $('btnLight').addEventListener('click', function(){ setLight(!lit); });
     $('btnSave').addEventListener('click', function(){
       if(count() < cur.parts.length){ setStatus('status_partial'); return; }
-      savePng();
+      saveGif();
     });
+    $('btnBack').addEventListener('click', enterPaint);
+    $('btnToAssemble').addEventListener('click', enterAssemble);
+    $('btnUndo').addEventListener('click', undo);
+    $('btnRedo').addEventListener('click', redo);
+    $('btnClearPart').addEventListener('click', clearPart);
+    $('btnAuto2').addEventListener('click', autoColorAll);
+    $('btnEraser').addEventListener('click', function(){ paint.eraser = !paint.eraser; document.querySelectorAll('.swatch').forEach(function(s){ s.setAttribute('aria-pressed','false'); if(!paint.eraser && s.getAttribute('data-color') === paint.color) s.setAttribute('aria-pressed','true'); }); updateTools(); });
+    document.querySelectorAll('.step-btn').forEach(function(b){ b.addEventListener('click', function(){ if(b.getAttribute('data-step') === 'paint') enterPaint(); else enterAssemble(); }); });
+    buildPalette();
     setLight(false); refresh();
+    enterPaint();
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
