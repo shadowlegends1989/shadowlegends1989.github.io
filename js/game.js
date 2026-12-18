@@ -359,9 +359,9 @@
     ],
     tree:[
       {id:'head', pivot:[121.3, 130.1], amp:3, delay:0},
-      {id:'legb', pivot:[129.3, 198.8], amp:5, delay:.1},
+      {id:'legb', pivot:[129.3, 198.8], amp:7, delay:-1.4},
       {id:'body'},
-      {id:'lega', pivot:[141.7, 198.8], amp:5, delay:0},
+      {id:'lega', pivot:[141.7, 198.8], amp:7, delay:0},
       {id:'hind', pivot:[252.0, 194.1], amp:5, delay:.2}
     ]
   };
